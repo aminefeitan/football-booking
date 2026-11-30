@@ -1,0 +1,69 @@
+# ============================================================
+# FootBook — Docker Compose (3 services)
+# Usage:  docker compose up --build
+# ============================================================
+
+services:
+  # -------------------- PostgreSQL --------------------
+  db:
+    image: postgres:16-alpine
+    container_name: footbook-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: football_booking
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # -------------------- Backend (WildFly 41) --------------------
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: footbook-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/football_booking?stringtype=unspecified
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      JWT_SECRET: footbook-jwt-secret-change-me
+      UPLOAD_DIR: /opt/jboss/uploads
+    ports:
+      - "8080:8080"
+      - "9990:9990"
+    volumes:
+      - uploads:/opt/jboss/uploads
+
+  # -------------------- Frontend (Next.js) --------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # Point the frontend to the backend's public URL
+        # For local: http://localhost:8080/...
+        # For cloud: https://your-backend-domain.onrender.com/...
+        NEXT_PUBLIC_API_URL: http://localhost:8080/football-booking-1.0-SNAPSHOT/api/v1
+        NEXT_PUBLIC_ADMIN_CONTACT_EMAIL: admin@footbook.ma
+        NEXT_PUBLIC_ADMIN_CONTACT_PHONE: "+212600000000"
+    container_name: footbook-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:
+  uploads:
