@@ -318,11 +318,10 @@ function DashboardContent() {
         {/* Feedback Alert */}
         {feedback && (
           <div
-            className={`p-4 rounded-2xl border font-mono text-xs flex items-center gap-3 backdrop-blur-md ${
-              feedback.error
-                ? "border-orange-sifflet/40 bg-orange-sifflet/10 text-orange-sifflet"
-                : "border-vert-projecteur/40 bg-vert-projecteur/10 text-vert-projecteur"
-            }`}
+            className={`p-4 rounded-2xl border font-mono text-xs flex items-center gap-3 backdrop-blur-md ${feedback.error
+              ? "border-orange-sifflet/40 bg-orange-sifflet/10 text-orange-sifflet"
+              : "border-vert-projecteur/40 bg-vert-projecteur/10 text-vert-projecteur"
+              }`}
           >
             {feedback.error ? <WarningCircle size={20} weight="bold" /> : <CheckCircle size={20} weight="bold" />}
             <span className="font-sans font-medium text-sm">{feedback.text}</span>
@@ -340,11 +339,10 @@ function DashboardContent() {
             <button
               key={id}
               onClick={() => router.push(`/dashboard?tab=${id}`)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl font-mono text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer ${
-                activeTab === id
-                  ? "bg-orange-sifflet text-craie shadow-md shadow-orange-sifflet/20"
-                  : "text-craie/60 hover:text-craie hover:bg-craie/5"
-              }`}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl font-mono text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer ${activeTab === id
+                ? "bg-orange-sifflet text-craie shadow-md shadow-orange-sifflet/20"
+                : "text-craie/60 hover:text-craie hover:bg-craie/5"
+                }`}
             >
               <Icon size={16} weight="bold" />
               {label}
@@ -623,11 +621,10 @@ function DashboardContent() {
                 <button
                   key={tab.value}
                   onClick={() => setBookingStatusFilter(tab.value as any)}
-                  className={`px-3.5 py-1.5 rounded-xl font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-                    bookingStatusFilter === tab.value
-                      ? "bg-orange-sifflet text-craie shadow-sm"
-                      : "text-craie/60 hover:text-craie hover:bg-craie/5"
-                  }`}
+                  className={`px-3.5 py-1.5 rounded-xl font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${bookingStatusFilter === tab.value
+                    ? "bg-orange-sifflet text-craie shadow-sm"
+                    : "text-craie/60 hover:text-craie hover:bg-craie/5"
+                    }`}
                 >
                   {tab.label}
                 </button>
@@ -764,11 +761,10 @@ function DashboardContent() {
                 {slots.map((s, idx) => (
                   <div
                     key={idx}
-                    className={`rounded-xl p-3 text-center font-mono border transition-all ${
-                      s.status === "available"
-                        ? "border-vert-projecteur/30 bg-vert-projecteur/10 text-vert-projecteur"
-                        : "border-craie/10 bg-craie/5 text-craie/40"
-                    }`}
+                    className={`rounded-xl p-3 text-center font-mono border transition-all ${s.status === "available"
+                      ? "border-vert-projecteur/30 bg-vert-projecteur/10 text-vert-projecteur"
+                      : "border-craie/10 bg-craie/5 text-craie/40"
+                      }`}
                   >
                     <div className="text-base font-black">{s.time}</div>
                     <div className="text-[10px] uppercase font-bold tracking-wider mt-0.5">

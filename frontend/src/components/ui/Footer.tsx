@@ -51,7 +51,7 @@ export function Footer() {
         )}
 
         <div className="text-xs font-mono text-craie/40 space-y-1">
-          <p>© {new Date().getFullYear()} FootBook SaaS. Tous droits réservés.</p>
+          <p>© {new Date().getFullYear()} FootBook. Tous droits réservés.</p>
           <p className="text-[11px] text-craie/30">Conçu pour les clubs & passionnés de football</p>
         </div>
       </div>
