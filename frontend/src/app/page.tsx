@@ -3,18 +3,18 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import {
   SoccerBall,
   UsersThree,
   CalendarCheck,
   ShieldCheck,
-  Lightning,
-  MapPin,
-  Clock,
 } from "@phosphor-icons/react";
 import { useAuth } from "@/context/AuthContext";
+import { getFields } from "@/services/fields.service";
 import { Button } from "@/components/ui/Button";
+import { FieldCard } from "@/components/ui/FieldCard";
 import { Footer } from "@/components/ui/Footer";
 
 const FEATURES = [
@@ -55,6 +55,12 @@ export default function HomePage() {
   const router = useRouter();
   const { user, isAuthenticated, loading } = useAuth();
 
+  const { data: fields = [], isLoading: fieldsLoading } = useQuery({
+    queryKey: ["public-fields"],
+    queryFn: () => getFields(),
+    enabled: !isAuthenticated,
+  });
+
   useEffect(() => {
     if (!loading && isAuthenticated && user) {
       if (user.role === "ADMIN") {
@@ -93,6 +99,12 @@ export default function HomePage() {
             transition={{ duration: 0.6, ease: "easeOut" }}
             className="space-y-8"
           >
+            {/* Pill Tag */}
+            <div className="inline-flex items-center gap-2.5 rounded-full border border-vert-projecteur/30 bg-vert-projecteur/10 px-4 py-1.5 font-mono text-xs uppercase tracking-wider text-vert-projecteur backdrop-blur-md shadow-sm shadow-vert-projecteur/10">
+              <SoccerBall size={16} weight="fill" className="text-vert-projecteur shrink-0" />
+              <span>Plateforme N°1 de réservation au Maroc</span>
+            </div>
+
             {/* Title */}
             <h1 className="font-display font-black text-4xl sm:text-6xl lg:text-7xl uppercase text-craie leading-[1.05] tracking-tight">
               Réservez votre terrain. <br />
@@ -160,6 +172,51 @@ export default function HomePage() {
               );
             })}
           </div>
+
+          {/* Section Terrains (depuis la base de données) */}
+          <section className="mt-24 text-left space-y-6" aria-labelledby="public-fields-heading">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-craie/10 pb-4">
+              <div>
+                <p className="font-mono text-xs text-vert-projecteur uppercase tracking-widest font-bold">
+                  Catalogue en direct
+                </p>
+                <h2
+                  id="public-fields-heading"
+                  className="font-display font-black text-3xl sm:text-4xl uppercase text-craie tracking-tight"
+                >
+                  Terrains disponibles
+                </h2>
+              </div>
+              <span className="font-mono text-xs text-craie/50">
+                Cliquez sur un terrain pour consulter ses détails et créneaux
+              </span>
+            </div>
+
+            {fieldsLoading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="h-64 rounded-2xl bg-encre/40 border border-craie/10 animate-pulse" />
+                ))}
+              </div>
+            ) : fields.length === 0 ? (
+              <div className="rounded-2xl border border-craie/10 bg-encre/40 p-10 text-center">
+                <p className="font-mono text-sm text-craie/60">
+                  Aucun terrain approuvé n&apos;est disponible pour le moment.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {fields.map((field) => (
+                  <FieldCard
+                    key={field.id}
+                    field={field}
+                    showDetailsAction
+                    onClick={() => router.push(`/terrains/${field.id}`)}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
         </main>
       </div>
 

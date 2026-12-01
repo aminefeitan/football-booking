@@ -48,7 +48,8 @@ function BottomNavContent() {
   } else {
     navItems = [
       { href: "/", icon: House, label: "Accueil" },
-      { href: "/login", icon: User, label: "Connexion" },
+      { href: "/terrains", icon: MagnifyingGlass, label: "Terrains" },
+      { href: "/auth", icon: User, label: "Connexion" },
     ];
   }
 
@@ -86,8 +87,8 @@ function BottomNavContent() {
                   ? isAdmin
                     ? "text-jaune-carton bg-encre/60"
                     : isManager
-                    ? "text-orange-sifflet bg-encre/60"
-                    : "text-vert-projecteur bg-encre/40"
+                      ? "text-orange-sifflet bg-encre/60"
+                      : "text-vert-projecteur bg-encre/40"
                   : "text-craie/40 hover:text-craie/70"
               )}
               aria-current={active ? "page" : undefined}

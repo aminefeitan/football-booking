@@ -1,10 +1,12 @@
 package com.sports.footballbooking.config;
 
 import com.sports.footballbooking.security.AdminBootstrapService;
+import jakarta.annotation.PostConstruct;
 import jakarta.annotation.Resource;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.context.Initialized;
-import jakarta.enterprise.event.Observes;
+import jakarta.ejb.Singleton;
+import jakarta.ejb.Startup;
+import jakarta.ejb.TransactionManagement;
+import jakarta.ejb.TransactionManagementType;
 import jakarta.inject.Inject;
 import org.flywaydb.core.Flyway;
 
@@ -12,7 +14,9 @@ import javax.sql.DataSource;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-@ApplicationScoped
+@Singleton
+@Startup
+@TransactionManagement(TransactionManagementType.BEAN)
 public class FlywayMigrator {
 
     private static final Logger LOG = Logger.getLogger(FlywayMigrator.class.getName());
@@ -23,7 +27,8 @@ public class FlywayMigrator {
     @Inject
     private AdminBootstrapService adminBootstrapService;
 
-    public void init(@Observes @Initialized(ApplicationScoped.class) Object init) {
+    @PostConstruct
+    public void init() {
         LOG.info("Starting Flyway database migration...");
         try {
             if (dataSource != null) {
