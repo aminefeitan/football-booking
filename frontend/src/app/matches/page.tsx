@@ -15,12 +15,14 @@ import {
   Ticket,
   MagnifyingGlass,
   ArrowRight,
+  MapPin,
 } from "@phosphor-icons/react";
 import { useAuth, ProtectedRoute } from "@/context/AuthContext";
 import { getMyMatches, createMatch, cancelMatch } from "@/services/matches.service";
 import { getMyTeams, searchTeams } from "@/services/teams.service";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { TeamLogo } from "@/components/ui/TeamLogo";
 import { formatDateTime, toCasablancaIso } from "@/lib/format";
 import type { Match, Team, TeamSummary } from "@/lib/types";
 
@@ -207,21 +209,47 @@ export default function MatchesPage() {
                       </div>
 
                       {/* Stadium Arena Card */}
-                      <div className="rounded-2xl bg-nuit-pelouse/80 border border-craie/10 p-5 text-center space-y-3 relative overflow-hidden">
-                        <div className="font-display font-black text-2xl uppercase text-craie">
-                          {m.homeTeamName}
+                      <div className="rounded-2xl bg-nuit-pelouse/80 border border-craie/10 p-5 flex items-center justify-between gap-3 relative overflow-hidden">
+                        <div className="flex-1 flex flex-col items-center gap-2 min-w-0">
+                          <TeamLogo
+                            logoUrl={m.homeTeamLogoUrl}
+                            teamName={m.homeTeamName}
+                            sizeClass="w-12 h-12"
+                            textSizeClass="text-sm"
+                          />
+                          <div className="font-display font-black text-xl sm:text-2xl uppercase text-craie truncate max-w-full">
+                            {m.homeTeamName}
+                          </div>
                         </div>
-                        <div className="inline-block px-3 py-0.5 rounded-full bg-orange-sifflet/15 border border-orange-sifflet/30 font-mono text-xs font-bold text-orange-sifflet">
+                        <div className="inline-block px-3 py-0.5 rounded-full bg-orange-sifflet/15 border border-orange-sifflet/30 font-mono text-xs font-bold text-orange-sifflet shrink-0">
                           VS
                         </div>
-                        <div className="font-display font-black text-2xl uppercase text-craie">
-                          {m.awayTeamName}
+                        <div className="flex-1 flex flex-col items-center gap-2 min-w-0">
+                          <TeamLogo
+                            logoUrl={m.awayTeamLogoUrl}
+                            teamName={m.awayTeamName}
+                            sizeClass="w-12 h-12"
+                            textSizeClass="text-sm"
+                          />
+                          <div className="font-display font-black text-xl sm:text-2xl uppercase text-craie truncate max-w-full">
+                            {m.awayTeamName}
+                          </div>
                         </div>
                       </div>
 
-                      <div className="mt-4 flex items-center gap-2 font-mono text-xs text-craie/70">
-                        <Calendar size={16} className="text-vert-projecteur" />
-                        <span>{formatDateTime(m.startAt)}</span>
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-craie/70">
+                        <span className="flex items-center gap-2">
+                          <Calendar size={16} className="text-vert-projecteur" />
+                          <span>{formatDateTime(m.startAt)}</span>
+                        </span>
+                        {m.booking && (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-vert-projecteur/10 border border-vert-projecteur/25 text-vert-projecteur text-[11px] font-bold">
+                            <MapPin size={12} weight="bold" />
+                            <span>
+                              {m.booking.fieldName} · {m.booking.status === "CONFIRMED" ? "Confirmé" : "En attente"}
+                            </span>
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -237,13 +265,15 @@ export default function MatchesPage() {
                       <div className="flex items-center gap-2">
                         {isPlanned && isCreator && (
                           <>
-                            <Link
-                              href={`/reserver?matchId=${m.id}`}
-                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-vert-projecteur text-encre font-mono text-xs font-black uppercase tracking-wider shadow-md shadow-vert-projecteur/20 hover:bg-vert-projecteur/90 transition-all"
-                            >
-                              <Ticket size={14} weight="bold" />
-                              <span>Réserver terrain</span>
-                            </Link>
+                            {!m.booking && (
+                              <Link
+                                href={`/reserver?matchId=${m.id}`}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-vert-projecteur text-encre font-mono text-xs font-black uppercase tracking-wider shadow-md shadow-vert-projecteur/20 hover:bg-vert-projecteur/90 transition-all"
+                              >
+                                <Ticket size={14} weight="bold" />
+                                <span>Réserver terrain</span>
+                              </Link>
+                            )}
                             <Button
                               size="sm"
                               variant="ghost"

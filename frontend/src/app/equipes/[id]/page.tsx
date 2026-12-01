@@ -12,15 +12,19 @@ import {
   CheckCircle,
   WarningCircle,
   ShieldCheck,
+  UploadSimple,
 } from "@phosphor-icons/react";
 import { useAuth, ProtectedRoute } from "@/context/AuthContext";
 import {
   getTeamById,
   inviteMember,
   removeMember,
+  uploadTeamLogo,
+  deleteTeamLogo,
 } from "@/services/teams.service";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { TeamLogo } from "@/components/ui/TeamLogo";
 import { formatDate } from "@/lib/format";
 import type { TeamMember } from "@/lib/types";
 
@@ -62,6 +66,32 @@ export default function TeamDetailPage({ params }: Props) {
     },
     onError: (err: unknown) => {
       const msg = err instanceof Error ? err.message : "Erreur lors de l'exclusion";
+      setFeedback({ text: msg, error: true });
+    },
+  });
+
+  const uploadLogoMut = useMutation({
+    mutationFn: (file: File) => uploadTeamLogo(id, file),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["team", id] });
+      qc.invalidateQueries({ queryKey: ["my-teams"] });
+      setFeedback({ text: "Logo de l'équipe mis à jour !" });
+    },
+    onError: (err: unknown) => {
+      const msg = err instanceof Error ? err.message : "Erreur lors du téléchargement du logo";
+      setFeedback({ text: msg, error: true });
+    },
+  });
+
+  const deleteLogoMut = useMutation({
+    mutationFn: () => deleteTeamLogo(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["team", id] });
+      qc.invalidateQueries({ queryKey: ["my-teams"] });
+      setFeedback({ text: "Logo supprimé." });
+    },
+    onError: (err: unknown) => {
+      const msg = err instanceof Error ? err.message : "Erreur lors de la suppression du logo";
       setFeedback({ text: msg, error: true });
     },
   });
@@ -108,26 +138,34 @@ export default function TeamDetailPage({ params }: Props) {
 
           {/* En-tête équipe */}
           <div className="rounded-3xl border border-craie/10 bg-encre/80 backdrop-blur-xl p-6 sm:p-8 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2.5">
-                <Badge variant={isCaptain ? "confirmed" : "default"}>
-                  {isCaptain ? "Vous êtes Capitaine" : "Membre de l'équipe"}
-                </Badge>
-                <span className="font-mono text-xs text-craie/40">
-                  Créée le {formatDate(team.createdAt)}
-                </span>
+            <div className="flex items-start gap-4">
+              <TeamLogo
+                logoUrl={team.logoUrl}
+                teamName={team.name}
+                sizeClass="w-16 h-16 sm:w-20 sm:h-20"
+                textSizeClass="text-xl"
+              />
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <Badge variant={isCaptain ? "confirmed" : "default"}>
+                    {isCaptain ? "Vous êtes Capitaine" : "Membre de l'équipe"}
+                  </Badge>
+                  <span className="font-mono text-xs text-craie/40">
+                    Créée le {formatDate(team.createdAt)}
+                  </span>
+                </div>
+                <h1 className="font-display font-black text-3xl sm:text-4xl uppercase text-craie">
+                  {team.name}
+                </h1>
+                {team.description && (
+                  <p className="font-sans text-sm text-craie/65">{team.description}</p>
+                )}
               </div>
-              <h1 className="font-display font-black text-3xl sm:text-4xl uppercase text-craie">
-                {team.name}
-              </h1>
-              {team.description && (
-                <p className="font-sans text-sm text-craie/65">{team.description}</p>
-              )}
             </div>
 
             <div className="rounded-2xl border border-craie/10 p-4 bg-nuit-pelouse/80 shrink-0 text-center font-mono text-xs text-craie/60">
               <span className="font-display font-black text-3xl text-vert-projecteur block">
-                {team.members?.length ?? 1} / 15
+                {team.members?.length ?? 1} / {team.maxMembers ?? 11}
               </span>
               Effectif actuel
             </div>
@@ -143,6 +181,54 @@ export default function TeamDetailPage({ params }: Props) {
             >
               {feedback.error ? <WarningCircle size={18} /> : <CheckCircle size={18} />}
               <span className="font-sans text-sm">{feedback.text}</span>
+            </div>
+          )}
+
+          {/* Section Capitaine : Logo de l'équipe */}
+          {isCaptain && (
+            <div className="rounded-3xl border border-craie/10 bg-encre/70 backdrop-blur-xl p-6 space-y-4 shadow-xl">
+              <div className="flex items-center justify-between gap-3 border-b border-craie/10 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <UploadSimple size={20} weight="bold" className="text-vert-projecteur" />
+                  <h2 className="font-display font-black text-xl uppercase tracking-wider text-craie">
+                    Logo du club
+                  </h2>
+                </div>
+                <span className="font-mono text-[11px] text-craie/40">
+                  JPEG, PNG ou WebP · max 2 Mo
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-vert-projecteur/15 border border-vert-projecteur/30 text-vert-projecteur font-mono text-xs font-bold uppercase tracking-wider hover:bg-vert-projecteur/25 transition-colors cursor-pointer">
+                  <UploadSimple size={15} weight="bold" />
+                  <span>{uploadLogoMut.isPending ? "Envoi…" : team.logoUrl ? "Changer le logo" : "Ajouter un logo"}</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    disabled={uploadLogoMut.isPending}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        uploadLogoMut.mutate(file);
+                        e.target.value = "";
+                      }
+                    }}
+                  />
+                </label>
+                {team.logoUrl && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => deleteLogoMut.mutate()}
+                    loading={deleteLogoMut.isPending}
+                    className="text-orange-sifflet hover:bg-orange-sifflet/15"
+                  >
+                    <Trash size={14} weight="bold" />
+                    Supprimer le logo
+                  </Button>
+                )}
+              </div>
             </div>
           )}
 

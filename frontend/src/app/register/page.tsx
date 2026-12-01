@@ -69,10 +69,32 @@ function RegisterContent() {
     register,
     handleSubmit,
     watch,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
+    defaultValues: {
+      firstName: "",
+      lastName: "",
+      email: "",
+      password: "",
+      confirmPassword: "",
+      phone: "",
+    },
   });
+
+  useEffect(() => {
+    if (!loading && !isAuthenticated) {
+      reset({
+        firstName: "",
+        lastName: "",
+        email: "",
+        password: "",
+        confirmPassword: "",
+        phone: "",
+      });
+    }
+  }, [loading, isAuthenticated, reset]);
 
   const pwdWatch = watch("password", "");
   const pwdStrength =
@@ -188,7 +210,7 @@ function RegisterContent() {
               </motion.div>
             )}
 
-            <form onSubmit={onSubmit} className="space-y-3.5">
+            <form onSubmit={onSubmit} autoComplete="off" className="space-y-3.5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-[11px] font-mono font-semibold text-craie/70 uppercase tracking-wider block">
@@ -236,7 +258,7 @@ function RegisterContent() {
                     {...register("email")}
                     placeholder="joueur@exemple.com"
                     className="w-full bg-transparent text-craie text-sm font-sans outline-none placeholder-craie/30"
-                    autoComplete="email"
+                    autoComplete="off"
                   />
                 </div>
                 {errors.email?.message && (

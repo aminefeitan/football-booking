@@ -1,6 +1,7 @@
 package com.sports.footballbooking.resource;
 
 import com.sports.footballbooking.dto.*;
+import com.sports.footballbooking.service.FieldService;
 import com.sports.footballbooking.service.TeamService;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.RequestScoped;
@@ -67,5 +68,47 @@ public class TeamResource {
         UUID captainId = UUID.fromString(sec.getUserPrincipal().getName());
         teamService.removeMember(teamId, captainId, targetUserId);
         return Response.noContent().build();
+    }
+
+    @PUT
+    @Path("/{id}/logo")
+    @Consumes(MediaType.MULTIPART_FORM_DATA)
+    @RolesAllowed("PLAYER")
+    public TeamResponse uploadLogo(
+            @PathParam("id") UUID teamId,
+            @Context SecurityContext sec,
+            List<jakarta.ws.rs.core.EntityPart> parts) throws java.io.IOException {
+        UUID captainId = UUID.fromString(sec.getUserPrincipal().getName());
+
+        if (parts == null || parts.isEmpty()) {
+            throw new BadRequestException("Part 'file' manquante dans le formulaire");
+        }
+
+        jakarta.ws.rs.core.EntityPart filePart = parts.stream()
+                .filter(p -> "file".equalsIgnoreCase(p.getName()))
+                .findFirst()
+                .orElseThrow(() -> new BadRequestException("Part 'file' manquante dans le formulaire"));
+
+        return teamService.uploadLogo(teamId, captainId, filePart.getContent());
+    }
+
+    @DELETE
+    @Path("/{id}/logo")
+    @RolesAllowed("PLAYER")
+    public Response deleteLogo(@PathParam("id") UUID teamId, @Context SecurityContext sec) {
+        UUID captainId = UUID.fromString(sec.getUserPrincipal().getName());
+        teamService.deleteLogo(teamId, captainId);
+        return Response.noContent().build();
+    }
+
+    @GET
+    @Path("/{id}/logo")
+    @Produces({"image/jpeg", "image/png", "image/webp"})
+    public Response getLogo(@PathParam("id") UUID teamId) {
+        FieldService.PhotoData logo = teamService.getLogo(teamId);
+        return Response.ok(logo.bytes(), logo.contentType())
+                .header("X-Content-Type-Options", "nosniff")
+                .header("Cache-Control", "private, max-age=3600")
+                .build();
     }
 }

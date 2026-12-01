@@ -60,7 +60,7 @@ function TopNavContent() {
     ];
   } else if (isManager) {
     navItems = [
-      { href: "/dashboard?tab=overview", label: "Statistiques", icon: ChartBar },
+      { href: "/dashboard?tab=overview", label: "Vue Générale & Finance", icon: ChartBar },
       { href: "/dashboard?tab=fields", label: "Mes Terrains", icon: SoccerBall },
       { href: "/dashboard?tab=bookings", label: "Réservations", icon: CalendarCheck },
       { href: "/dashboard?tab=slots", label: "Disponibilités", icon: Compass },

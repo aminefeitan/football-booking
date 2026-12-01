@@ -93,12 +93,6 @@ export default function HomePage() {
             transition={{ duration: 0.6, ease: "easeOut" }}
             className="space-y-8"
           >
-            {/* Pill Tag */}
-            <div className="inline-flex items-center gap-2.5 rounded-full border border-vert-projecteur/30 bg-vert-projecteur/10 px-4 py-1.5 font-mono text-xs uppercase tracking-wider text-vert-projecteur backdrop-blur-md shadow-sm shadow-vert-projecteur/10">
-              <SoccerBall size={16} weight="fill" className="text-vert-projecteur shrink-0" />
-              <span>Plateforme N°1 de réservation au Maroc</span>
-            </div>
-
             {/* Title */}
             <h1 className="font-display font-black text-4xl sm:text-6xl lg:text-7xl uppercase text-craie leading-[1.05] tracking-tight">
               Réservez votre terrain. <br />

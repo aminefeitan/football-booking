@@ -37,7 +37,7 @@ function LoginContent() {
   const { login, isAuthenticated, user, loading } = useAuth();
 
   const [showPass, setShowPass] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
+  const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const submittingRef = useRef(false);
 
@@ -60,10 +60,21 @@ function LoginContent() {
   const {
     register,
     handleSubmit,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: "",
+      password: "",
+    },
   });
+
+  useEffect(() => {
+    if (!loading && !isAuthenticated) {
+      reset({ email: "", password: "" });
+    }
+  }, [loading, isAuthenticated, reset]);
 
   const onSubmit = handleSubmit(async (data: LoginForm) => {
     if (submittingRef.current) return;
@@ -171,7 +182,7 @@ function LoginContent() {
               </motion.div>
             )}
 
-            <form onSubmit={onSubmit} className="space-y-4">
+            <form onSubmit={onSubmit} autoComplete="off" className="space-y-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-mono font-semibold text-craie/70 uppercase tracking-wider block">
                   Adresse Email
@@ -183,7 +194,7 @@ function LoginContent() {
                     {...register("email")}
                     placeholder="nom@exemple.com"
                     className="w-full bg-transparent text-craie text-sm font-sans outline-none placeholder-craie/30"
-                    autoComplete="email"
+                    autoComplete="off"
                   />
                 </div>
                 {errors.email?.message && (
@@ -204,7 +215,7 @@ function LoginContent() {
                     {...register("password")}
                     placeholder="••••••••"
                     className="w-full bg-transparent text-craie text-sm font-sans outline-none placeholder-craie/30"
-                    autoComplete="current-password"
+                    autoComplete="new-password"
                   />
                   <button
                     type="button"

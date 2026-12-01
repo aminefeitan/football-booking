@@ -24,7 +24,7 @@ import java.util.UUID;
 @ApplicationScoped
 public class TeamService {
 
-    public static final int MAX_MEMBERS = 15;
+    public static final int MAX_MEMBERS = 11;
 
     @Inject
     private TeamRepository teamRepository;
@@ -38,6 +38,9 @@ public class TeamService {
     @Inject
     private UserRepository userRepository;
 
+    @Inject
+    private PhotoStorageService photoStorageService;
+
     @Transactional
     public TeamResponse createTeam(UUID creatorId, CreateTeamRequest req) {
         User creator = userRepository.findById(creatorId)
@@ -47,7 +50,12 @@ public class TeamService {
             throw new ForbiddenException("Seuls les joueurs peuvent créer une équipe");
         }
 
-        Team team = new Team(req.name().trim(), req.description() != null ? req.description().trim() : null);
+        int maxMembers = req.maxMembers() != null ? req.maxMembers() : MAX_MEMBERS;
+        if (maxMembers < 1 || maxMembers > MAX_MEMBERS) {
+            throw new BadRequestException("Le nombre de joueurs par équipe doit être compris entre 1 et " + MAX_MEMBERS);
+        }
+
+        Team team = new Team(req.name().trim(), req.description() != null ? req.description().trim() : null, maxMembers);
         teamRepository.persist(team);
 
         TeamMember captain = new TeamMember(team, creator, TeamMember.TeamRole.CAPTAIN);
@@ -102,8 +110,9 @@ public class TeamService {
                 .orElseThrow(() -> new NotFoundException("Équipe introuvable"));
 
         long currentCount = teamMemberRepository.countMembers(teamId);
-        if (currentCount >= MAX_MEMBERS) {
-            throw new ClientErrorException("L'équipe a atteint la limite de " + MAX_MEMBERS + " membres", Response.Status.CONFLICT);
+        int limit = Math.min(MAX_MEMBERS, Math.max(1, team.getMaxMembers()));
+        if (currentCount >= limit) {
+            throw new ClientErrorException("L'équipe a atteint sa limite de " + limit + " membres", Response.Status.CONFLICT);
         }
 
         String email = req.email().trim().toLowerCase();
@@ -172,8 +181,9 @@ public class TeamService {
                 .orElseThrow(() -> new NotFoundException("Équipe introuvable"));
 
         long memberCount = teamMemberRepository.countMembers(team.getId());
-        if (memberCount >= MAX_MEMBERS) {
-            throw new ClientErrorException("L'équipe a atteint la limite de " + MAX_MEMBERS + " membres", Response.Status.CONFLICT);
+        int limit = Math.min(MAX_MEMBERS, Math.max(1, team.getMaxMembers()));
+        if (memberCount >= limit) {
+            throw new ClientErrorException("L'équipe a atteint sa limite de " + limit + " membres", Response.Status.CONFLICT);
         }
 
         if (teamMemberRepository.isMember(team.getId(), userId)) {
@@ -204,5 +214,60 @@ public class TeamService {
         }
 
         invitation.setStatus(TeamInvitation.InvitationStatus.DECLINED);
+    }
+
+    @Transactional
+    public TeamResponse uploadLogo(UUID teamId, UUID captainId, java.io.InputStream is) {
+        if (!teamMemberRepository.isCaptain(teamId, captainId)) {
+            throw new ForbiddenException("Seul le capitaine de l'équipe peut modifier le logo");
+        }
+
+        Team team = teamRepository.findById(teamId)
+                .orElseThrow(() -> new NotFoundException("Équipe introuvable"));
+
+        String oldLogo = team.getLogoFilename();
+        String newLogo = photoStorageService.savePhoto(is);
+        team.setLogoFilename(newLogo);
+
+        if (oldLogo != null && !oldLogo.isBlank()) {
+            photoStorageService.deletePhoto(oldLogo);
+        }
+
+        List<TeamMemberResponse> members = teamMemberRepository.findByTeam(teamId).stream()
+                .map(TeamMemberResponse::from)
+                .toList();
+        return TeamResponse.from(team, members);
+    }
+
+    @Transactional
+    public void deleteLogo(UUID teamId, UUID captainId) {
+        if (!teamMemberRepository.isCaptain(teamId, captainId)) {
+            throw new ForbiddenException("Seul le capitaine de l'équipe peut supprimer le logo");
+        }
+
+        Team team = teamRepository.findById(teamId)
+                .orElseThrow(() -> new NotFoundException("Équipe introuvable"));
+
+        if (team.getLogoFilename() != null && !team.getLogoFilename().isBlank()) {
+            photoStorageService.deletePhoto(team.getLogoFilename());
+            team.setLogoFilename(null);
+        }
+    }
+
+    public FieldService.PhotoData getLogo(UUID teamId) {
+        Team team = teamRepository.findById(teamId)
+                .orElseThrow(() -> new NotFoundException("Équipe introuvable"));
+
+        if (team.getLogoFilename() == null || team.getLogoFilename().isBlank()) {
+            throw new NotFoundException("Ce club n'a pas encore de logo");
+        }
+
+        byte[] bytes = photoStorageService.loadPhoto(team.getLogoFilename());
+        if (bytes == null) {
+            throw new NotFoundException("Logo introuvable");
+        }
+
+        String contentType = photoStorageService.getContentType(team.getLogoFilename());
+        return new FieldService.PhotoData(bytes, contentType);
     }
 }
