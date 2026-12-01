@@ -16,6 +16,7 @@ import jakarta.ws.rs.NotFoundException;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -72,8 +73,12 @@ public class MatchService {
     }
 
     public List<MatchResponse> getMyMatches(UUID userId, Integer page, Integer size) {
-        return matchRepository.findByUserId(userId, page, size).stream()
-                .map(MatchResponse::from)
+        List<Match> matches = matchRepository.findByUserId(userId, page, size);
+        List<UUID> matchIds = matches.stream().map(Match::getId).toList();
+        Map<UUID, Booking> activeBookings = bookingRepository.findActiveByMatchIds(matchIds);
+
+        return matches.stream()
+                .map(m -> MatchResponse.from(m, activeBookings.get(m.getId()), List.of(), List.of()))
                 .toList();
     }
 
@@ -85,23 +90,31 @@ public class MatchService {
         Match match = matchRepository.findById(matchId)
                 .orElseThrow(() -> new NotFoundException("Match introuvable"));
 
+        Optional<Booking> activeBooking = bookingRepository.findActiveByMatch(matchId);
+
         if (!isAdmin) {
             boolean isCreator = match.getCreator().getId().equals(userId);
             boolean inHomeTeam = teamMemberRepository.isMember(match.getHomeTeam().getId(), userId);
             boolean inAwayTeam = teamMemberRepository.isMember(match.getAwayTeam().getId(), userId);
 
-            boolean isFieldOwner = false;
-            Optional<Booking> activeBooking = bookingRepository.findActiveByMatch(matchId);
-            if (activeBooking.isPresent()) {
-                isFieldOwner = activeBooking.get().getField().getOwner().getId().equals(userId);
-            }
+            boolean isFieldOwner = activeBooking.isPresent()
+                    && activeBooking.get().getField().getOwner().getId().equals(userId);
 
             if (!isCreator && !inHomeTeam && !inAwayTeam && !isFieldOwner) {
                 throw new NotFoundException("Match introuvable");
             }
         }
 
-        return MatchResponse.from(match);
+        List<MatchResponse.PlayerSummary> homeMembers = teamMemberRepository.findByTeam(match.getHomeTeam().getId())
+                .stream()
+                .map(MatchResponse.PlayerSummary::from)
+                .toList();
+        List<MatchResponse.PlayerSummary> awayMembers = teamMemberRepository.findByTeam(match.getAwayTeam().getId())
+                .stream()
+                .map(MatchResponse.PlayerSummary::from)
+                .toList();
+
+        return MatchResponse.from(match, activeBooking.orElse(null), homeMembers, awayMembers);
     }
 
     @Transactional

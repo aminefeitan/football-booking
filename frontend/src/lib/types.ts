@@ -83,6 +83,8 @@ export interface Team {
   id: string;
   name: string;
   description?: string;
+  maxMembers: number;
+  logoUrl?: string | null;
   createdAt?: string;
   members?: TeamMember[];
 }
@@ -104,18 +106,55 @@ export interface TeamInvitation {
   createdAt?: string;
 }
 
+export interface MatchBookingSummary {
+  id: string;
+  status: BookingStatus;
+  fieldId: string;
+  fieldName: string;
+  fieldAddress?: string;
+  fieldCity?: string;
+  fieldType?: string;
+  surfaceType?: string;
+  fieldCapacity?: number;
+  fieldPhone?: string;
+  fieldOwnerName?: string;
+  indoor?: boolean;
+  hasLights?: boolean;
+  hasLockerRoom?: boolean;
+  hasParking?: boolean;
+  fieldPhotoUrl?: string | null;
+  totalAmount: number;
+  currency: string;
+  notes?: string;
+  createdAt?: string;
+}
+
+export interface MatchPlayerSummary {
+  userId: string;
+  firstName: string;
+  lastName: string;
+  role: TeamRole;
+}
+
 export interface Match {
   id: string;
   creatorId: string;
   creatorName?: string;
   homeTeamId: string;
   homeTeamName: string;
+  homeTeamLogoUrl?: string | null;
+  homeTeamMaxMembers?: number;
   awayTeamId: string;
   awayTeamName: string;
+  awayTeamLogoUrl?: string | null;
+  awayTeamMaxMembers?: number;
   startAt: string;
   durationMinutes: number;
   status: MatchStatus;
   createdAt?: string;
+  booking?: MatchBookingSummary | null;
+  homeTeamMembers?: MatchPlayerSummary[];
+  awayTeamMembers?: MatchPlayerSummary[];
 }
 
 export interface Booking {

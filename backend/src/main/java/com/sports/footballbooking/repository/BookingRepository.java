@@ -75,6 +75,8 @@ public class BookingRepository {
     public Optional<Booking> findActiveByMatch(UUID matchId) {
         List<Booking> list = em.createQuery(
                         "SELECT b FROM Booking b " +
+                        "JOIN FETCH b.field f " +
+                        "JOIN FETCH f.owner " +
                         "WHERE b.match.id = :matchId AND b.status IN (:stPending, :stConfirmed)", Booking.class)
                 .setParameter("matchId", matchId)
                 .setParameter("stPending", Booking.BookingStatus.PENDING)
@@ -82,6 +84,28 @@ public class BookingRepository {
                 .setMaxResults(1)
                 .getResultList();
         return list.isEmpty() ? Optional.empty() : Optional.of(list.get(0));
+    }
+
+    public Map<UUID, Booking> findActiveByMatchIds(Collection<UUID> matchIds) {
+        if (matchIds == null || matchIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        List<Booking> list = em.createQuery(
+                        "SELECT b FROM Booking b " +
+                        "JOIN FETCH b.field f " +
+                        "JOIN FETCH f.owner " +
+                        "WHERE b.match.id IN :matchIds AND b.status IN (:stPending, :stConfirmed)", Booking.class)
+                .setParameter("matchIds", matchIds)
+                .setParameter("stPending", Booking.BookingStatus.PENDING)
+                .setParameter("stConfirmed", Booking.BookingStatus.CONFIRMED)
+                .getResultList();
+        Map<UUID, Booking> map = new HashMap<>();
+        for (Booking b : list) {
+            if (b.getMatch() != null) {
+                map.putIfAbsent(b.getMatch().getId(), b);
+            }
+        }
+        return map;
     }
 
     public long countPendingByUser(UUID userId) {

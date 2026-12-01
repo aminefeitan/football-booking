@@ -31,6 +31,7 @@ public class FlywayMigrator {
                         .dataSource(dataSource)
                         .locations("classpath:db/migration")
                         .baselineOnMigrate(true)
+                        .ignoreMigrationPatterns("*:pending")
                         .cleanDisabled(false)
                         .load();
 

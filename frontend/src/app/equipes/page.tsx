@@ -18,12 +18,14 @@ import { useAuth, ProtectedRoute } from "@/context/AuthContext";
 import {
   getMyTeams,
   createTeam,
+  uploadTeamLogo,
   getMyInvitations,
   acceptInvitation,
   declineInvitation,
 } from "@/services/teams.service";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { TeamLogo } from "@/components/ui/TeamLogo";
 import { formatDate } from "@/lib/format";
 import type { Team, TeamInvitation } from "@/lib/types";
 
@@ -34,6 +36,9 @@ export default function TeamsPage() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [maxMembers, setMaxMembers] = useState<number>(5);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ text: string; error?: boolean } | null>(null);
 
   const { data: teams = [], isLoading: loadingTeams } = useQuery({
@@ -47,16 +52,33 @@ export default function TeamsPage() {
   });
 
   const createMut = useMutation({
-    mutationFn: createTeam,
+    mutationFn: async (data: { name: string; description?: string; maxMembers: number }) => {
+      setModalError(null);
+      const created = await createTeam(data);
+      if (logoFile) {
+        try {
+          await uploadTeamLogo(created.id, logoFile);
+        } catch (logoErr) {
+          qc.invalidateQueries({ queryKey: ["my-teams"] });
+          const msg = logoErr instanceof Error ? logoErr.message : "Équipe créée, mais erreur lors de l'envoi du logo.";
+          throw new Error(msg);
+        }
+      }
+      return created;
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["my-teams"] });
       setShowCreateModal(false);
       setName("");
       setDescription("");
+      setMaxMembers(5);
+      setLogoFile(null);
+      setModalError(null);
       setFeedback({ text: "Équipe créée avec succès !" });
     },
     onError: (err: unknown) => {
       const msg = err instanceof Error ? err.message : "Erreur création équipe";
+      setModalError(msg);
       setFeedback({ text: msg, error: true });
     },
   });
@@ -89,9 +111,11 @@ export default function TeamsPage() {
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+    const clampedMax = Math.min(11, Math.max(1, Number(maxMembers) || 5));
     createMut.mutate({
       name: name.trim(),
       description: description.trim() || undefined,
+      maxMembers: clampedMax,
     });
   };
 
@@ -216,12 +240,15 @@ export default function TeamsPage() {
                           {isCaptain ? "Capitaine" : "Membre"}
                         </Badge>
                         <span className="font-mono text-xs font-bold text-craie/50 bg-craie/5 px-2.5 py-1 rounded-full border border-craie/5">
-                          {t.members?.length ?? 1} / 15 joueurs
+                          {t.members?.length ?? 1} / {t.maxMembers ?? 11} joueurs
                         </span>
                       </div>
-                      <h3 className="font-display font-black text-2xl uppercase text-craie truncate">
-                        {t.name}
-                      </h3>
+                      <div className="flex items-center gap-3">
+                        <TeamLogo logoUrl={t.logoUrl} teamName={t.name} sizeClass="w-12 h-12" />
+                        <h3 className="font-display font-black text-2xl uppercase text-craie truncate">
+                          {t.name}
+                        </h3>
+                      </div>
                       {t.description && (
                         <p className="font-sans text-xs text-craie/60 line-clamp-2">
                           {t.description}
@@ -265,6 +292,13 @@ export default function TeamsPage() {
               </div>
 
               <form onSubmit={handleCreateSubmit} className="space-y-4">
+                {modalError && (
+                  <div className="p-3 rounded-xl border border-orange-sifflet/40 bg-orange-sifflet/10 text-orange-sifflet font-mono text-xs flex items-center gap-2">
+                    <WarningCircle size={16} weight="bold" className="shrink-0" />
+                    <span className="font-sans text-xs">{modalError}</span>
+                  </div>
+                )}
+
                 <div className="space-y-1.5">
                   <label className="font-mono text-xs uppercase text-craie/60 block">Nom de l'équipe</label>
                   <input
@@ -274,6 +308,53 @@ export default function TeamsPage() {
                     required
                     placeholder="Ex: Atlas Lions FC"
                     className="w-full rounded-xl border border-craie/15 bg-nuit-pelouse text-craie px-3.5 py-2.5 text-sm outline-none focus:border-vert-projecteur"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="font-mono text-xs uppercase text-craie/60 block">
+                    Nombre de joueurs (selon le terrain, max 11)
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { count: 5, label: "5 vs 5" },
+                      { count: 7, label: "7 vs 7" },
+                      { count: 11, label: "11 vs 11" },
+                    ].map((preset) => (
+                      <button
+                        key={preset.count}
+                        type="button"
+                        onClick={() => setMaxMembers(preset.count)}
+                        className={`rounded-xl border px-3 py-2 font-mono text-xs font-bold transition-all cursor-pointer ${
+                          maxMembers === preset.count
+                            ? "border-vert-projecteur bg-vert-projecteur/15 text-vert-projecteur"
+                            : "border-craie/15 bg-nuit-pelouse text-craie/70 hover:border-craie/30"
+                        }`}
+                      >
+                        {preset.label} ({preset.count})
+                      </button>
+                    ))}
+                  </div>
+                  <input
+                    type="number"
+                    min={1}
+                    max={11}
+                    value={maxMembers}
+                    onChange={(e) => setMaxMembers(Math.min(11, Math.max(1, Number(e.target.value) || 1)))}
+                    required
+                    className="w-full rounded-xl border border-craie/15 bg-nuit-pelouse text-craie px-3.5 py-2 text-sm font-mono outline-none focus:border-vert-projecteur"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="font-mono text-xs uppercase text-craie/60 block">
+                    Logo de l'équipe (optionnel, JPEG/PNG/WebP max 2 Mo)
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(e) => setLogoFile(e.target.files?.[0] ?? null)}
+                    className="w-full rounded-xl border border-craie/15 bg-nuit-pelouse text-craie/80 px-3 py-2 text-xs font-mono file:mr-3 file:rounded-lg file:border-0 file:bg-vert-projecteur/15 file:px-3 file:py-1 file:text-xs file:font-bold file:text-vert-projecteur"
                   />
                 </div>
 
@@ -289,7 +370,14 @@ export default function TeamsPage() {
                 </div>
 
                 <div className="flex justify-end gap-2 pt-3 border-t border-craie/10">
-                  <Button variant="ghost" onClick={() => setShowCreateModal(false)}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => {
+                      setShowCreateModal(false);
+                      setModalError(null);
+                    }}
+                  >
                     Annuler
                   </Button>
                   <Button type="submit" variant="booking" loading={createMut.isPending}>
