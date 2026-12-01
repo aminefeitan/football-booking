@@ -48,7 +48,7 @@ class AdminBootstrapServiceTest {
     }
 
     @Test
-    @DisplayName("Section C : Par défaut, création de l'admin admin@footbook.ma avec mot de passe footbook123")
+    @DisplayName("Section C : Par défaut, création de l'admin reservationdufoot@gmail.com avec mot de passe footbook123")
     void testEnsureAdminCreatesDefaultAdminWhenEnvAbsent() throws Exception {
         when(userRepository.existsByRole(User.Role.ADMIN)).thenReturn(false);
         setField(adminBootstrapService, "adminEmailConfig", Optional.empty());
@@ -56,7 +56,7 @@ class AdminBootstrapServiceTest {
         setField(adminBootstrapService, "adminFirstNameConfig", Optional.empty());
         setField(adminBootstrapService, "adminLastNameConfig", Optional.empty());
 
-        when(userRepository.findByEmail("admin@footbook.ma")).thenReturn(Optional.empty());
+        when(userRepository.findByEmail("reservationdufoot@gmail.com")).thenReturn(Optional.empty());
 
         adminBootstrapService.ensureAdmin();
 
@@ -64,7 +64,7 @@ class AdminBootstrapServiceTest {
         verify(userRepository).persist(captor.capture());
         User created = captor.getValue();
 
-        assertEquals("admin@footbook.ma", created.getEmail());
+        assertEquals("reservationdufoot@gmail.com", created.getEmail());
         assertEquals(User.Role.ADMIN, created.getRole());
         assertEquals(User.Status.ACTIVE, created.getStatus());
     }

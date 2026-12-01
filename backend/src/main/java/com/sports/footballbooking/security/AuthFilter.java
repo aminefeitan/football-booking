@@ -33,18 +33,21 @@ public class AuthFilter implements ContainerRequestFilter {
     public void filter(ContainerRequestContext requestContext) throws IOException {
         String method = requestContext.getMethod();
         String path = requestContext.getUriInfo().getPath();
-
-        if (isPublic(method, path)) {
-            return;
-        }
+        boolean publicRoute = isPublic(method, path);
 
         String authHeader = requestContext.getHeaderString(HttpHeaders.AUTHORIZATION);
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            if (publicRoute) {
+                return;
+            }
             throw new NotAuthorizedException("Bearer");
         }
 
         String token = authHeader.substring(7).trim();
         if (token.isEmpty()) {
+            if (publicRoute) {
+                return;
+            }
             throw new NotAuthorizedException("Bearer");
         }
 
@@ -112,7 +115,9 @@ public class AuthFilter implements ContainerRequestFilter {
         }
 
         if ("POST".equalsIgnoreCase(method)) {
-            return "auth/login".equalsIgnoreCase(normalized) || "auth/register".equalsIgnoreCase(normalized);
+            return "auth/login".equalsIgnoreCase(normalized)
+                    || "auth/register".equalsIgnoreCase(normalized)
+                    || "auth/manager-request".equalsIgnoreCase(normalized);
         }
         if ("GET".equalsIgnoreCase(method)) {
             if ("fields".equalsIgnoreCase(normalized) || "fields/".equalsIgnoreCase(normalized)) {
@@ -124,7 +129,7 @@ public class AuthFilter implements ContainerRequestFilter {
             if (normalized.matches("(?i)^fields/[0-9a-fA-F\\-]+$")) {
                 return true;
             }
-            if (normalized.matches("(?i)^fields/[0-9a-fA-F\\-]+/slots.*$")) {
+            if (normalized.matches("(?i)^fields/[0-9a-fA-F\\-]+/(slots.*|photo)$")) {
                 return true;
             }
         }

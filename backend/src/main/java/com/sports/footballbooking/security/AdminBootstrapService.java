@@ -49,7 +49,7 @@ public class AdminBootstrapService {
                 .or(() -> Optional.ofNullable(System.getProperty("admin.email")))
                 .map(String::trim)
                 .map(String::toLowerCase)
-                .orElse("admin@footbook.ma");
+                .orElse("reservationdufoot@gmail.com");
 
         String password = adminPasswordConfig
                 .or(() -> Optional.ofNullable(System.getenv("ADMIN_PASSWORD")))

@@ -211,6 +211,28 @@ function AdminPageContent() {
           </div>
         )}
 
+        {/* Tab Navigation */}
+        <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-encre/60 border border-craie/10 backdrop-blur-xl max-w-fit">
+          {[
+            { id: "users", label: `Utilisateurs (${users.length})`, icon: Users },
+            { id: "fields", label: `Terrains à Valider (${pendingFields.length})`, icon: SoccerBall },
+            { id: "stats", label: "Statistiques Globales", icon: ChartBar },
+          ].map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              onClick={() => router.push(`/admin?tab=${id}`)}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl font-mono text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer ${
+                activeTab === id
+                  ? "bg-jaune-carton text-encre shadow-md shadow-jaune-carton/20"
+                  : "text-craie/60 hover:text-craie hover:bg-craie/5"
+              }`}
+            >
+              <Icon size={16} weight="bold" />
+              {label}
+            </button>
+          ))}
+        </div>
+
         {/* ── 1. UTILISATEURS ── */}
         {activeTab === "users" && (
           <div className="rounded-3xl border border-craie/10 bg-encre/80 backdrop-blur-xl p-6 sm:p-8 shadow-xl space-y-6">

@@ -328,6 +328,29 @@ function DashboardContent() {
           </div>
         )}
 
+        {/* Tab Navigation Segmented Control */}
+        <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-encre/60 border border-craie/10 backdrop-blur-xl max-w-fit">
+          {[
+            { id: "overview", label: "Vue Générale & Finance", icon: ChartBar },
+            { id: "fields", label: `Mes Terrains (${fields.length})`, icon: SoccerBall },
+            { id: "bookings", label: "Réservations", icon: CalendarCheck },
+            { id: "slots", label: "Disponibilités", icon: Compass },
+          ].map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              onClick={() => router.push(`/dashboard?tab=${id}`)}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl font-mono text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer ${
+                activeTab === id
+                  ? "bg-orange-sifflet text-craie shadow-md shadow-orange-sifflet/20"
+                  : "text-craie/60 hover:text-craie hover:bg-craie/5"
+              }`}
+            >
+              <Icon size={16} weight="bold" />
+              {label}
+            </button>
+          ))}
+        </div>
+
         {/* ── 1. OVERVIEW & FINANCIALS ── */}
         {activeTab === "overview" && (
           <div className="space-y-8">
